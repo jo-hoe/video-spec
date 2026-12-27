@@ -4,7 +4,7 @@
 [![License: MIT NON-AI](https://img.shields.io/badge/License-MIT%20NON--AI-yellow.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![Checked with mypy](https://img.shields.io/badge/mypy-strict-blue.svg)](https://mypy-lang.org/)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Ruff](https://img.shields.io/badge/linting-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 
 A Dockerized, one-shot **ffmpeg-orchestration service** that edits one or many videos
 according to a YAML spec. The first operation generates **storyboard

@@ -171,6 +171,15 @@ pytest                       # unit tests + coverage (integration deselected)
 pytest -m integration        # real ffmpeg (needs ffmpeg/ffprobe on PATH)
 ```
 
+Optionally install the git pre-commit hook, which runs the same gate as CI (ruff lint +
+format check, `mypy --strict`, unit tests) before each commit. `pre-commit` is a standalone
+dev tool (install with `pipx install pre-commit` or `pip install pre-commit`):
+
+```bash
+pre-commit install           # one-time; thereafter runs automatically on `git commit`
+pre-commit run --all-files   # run the gate manually across the whole repo
+```
+
 ## Docker
 
 ```bash

@@ -133,7 +133,9 @@ def test_minimal_resize_applies_all_defaults() -> None:
 )
 def test_resize_quality_accepts_string_value(value: str, expected: Resolution) -> None:
     spec = Spec.model_validate(_resize_spec_data(op_over={"quality": value}))
-    assert spec.job.operations[0].quality is expected
+    op = spec.job.operations[0]
+    assert isinstance(op, ResizeOperation)
+    assert op.quality is expected
 
 
 def test_resize_quality_rejects_unknown() -> None:
@@ -155,7 +157,9 @@ def test_resize_crf_bounds(value: int) -> None:
 @pytest.mark.parametrize("value", [0, 51])
 def test_resize_crf_bounds_accepts_edges(value: int) -> None:
     spec = Spec.model_validate(_resize_spec_data(op_over={"crf": value}))
-    assert spec.job.operations[0].crf == value
+    op = spec.job.operations[0]
+    assert isinstance(op, ResizeOperation)
+    assert op.crf == value
 
 
 def test_resize_rejects_unknown_key() -> None:

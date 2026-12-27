@@ -74,4 +74,3 @@ def test_handler_logs_progress_when_runner_supports_it(
     assert any("in.mp4: 10% (00:00:10/00:01:40)" in m for m in messages)
     assert any("in.mp4: 50% (00:00:50/00:01:40)" in m for m in messages)
     assert any("in.mp4: 100% (00:01:40/00:01:40)" in m for m in messages)
-

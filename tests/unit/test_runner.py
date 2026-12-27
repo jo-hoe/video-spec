@@ -46,9 +46,7 @@ def test_run_with_progress_streams_elapsed_seconds() -> None:
         "print('progress=end')\n"
     )
     seen: list[float] = []
-    result = SubprocessRunner().run_with_progress(
-        [sys.executable, "-c", script], seen.append
-    )
+    result = SubprocessRunner().run_with_progress([sys.executable, "-c", script], seen.append)
     assert result.returncode == 0
     assert seen == [1.0, 2.5]
 

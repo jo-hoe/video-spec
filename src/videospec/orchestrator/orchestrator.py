@@ -114,9 +114,7 @@ class Orchestrator:
         progress.finish(item, started_at, ok=ok)
         return ItemOutcome(item=item, ok=ok, error=error)
 
-    def _process_item(
-        self, job: VideoJob, item: WorkItem, work_dir: Path, staging: Path
-    ) -> None:
+    def _process_item(self, job: VideoJob, item: WorkItem, work_dir: Path, staging: Path) -> None:
         item.output_path.parent.mkdir(parents=True, exist_ok=True)
         work_dir.mkdir(parents=True, exist_ok=True)
         # Operations write to a staging file in the output directory; the final name only

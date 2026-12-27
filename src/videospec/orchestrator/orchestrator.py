@@ -97,33 +97,49 @@ class Orchestrator:
         self, job: VideoJob, index: int, item: WorkItem, progress: _Progress
     ) -> ItemOutcome:
         work_dir = self._work_root / f"item-{index:04d}"
+        staging = _staging_path(item.output_path)
         started_at = progress.start(item)
         ok = True
         error: str | None = None
         try:
-            self._process_item(job, item, work_dir)
+            self._process_item(job, item, work_dir, staging)
         except Exception as exc:  # isolate one item's failure from its siblings
             logger.error("failed processing %s: %s", item.input_path, exc)
             ok, error = False, str(exc)
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)
+            # Never leave a partial encode behind under any name. On success the staging
+            # file has already been renamed to the final output, so this is a no-op then.
+            staging.unlink(missing_ok=True)
         progress.finish(item, started_at, ok=ok)
         return ItemOutcome(item=item, ok=ok, error=error)
 
-    def _process_item(self, job: VideoJob, item: WorkItem, work_dir: Path) -> None:
+    def _process_item(
+        self, job: VideoJob, item: WorkItem, work_dir: Path, staging: Path
+    ) -> None:
         item.output_path.parent.mkdir(parents=True, exist_ok=True)
         work_dir.mkdir(parents=True, exist_ok=True)
+        # Operations write to a staging file in the output directory; the final name only
+        # appears via an atomic rename once every operation has succeeded, so a crash or a
+        # mid-encode glance never sees a partial file under the real name.
         for op in job.operations:
             handler = self._registry.handler_for(op)
             ctx = OperationContext(
                 input_path=item.input_path,
-                output_path=item.output_path,
+                output_path=staging,
                 work_dir=work_dir,
                 runner=self._runner,
                 tools=self._tools,
                 resolver=self._resolver,
             )
             handler.run(op, ctx)
+        # Same-filesystem (output dir) rename: atomic, so the final file is all-or-nothing.
+        staging.replace(item.output_path)
+
+
+def _staging_path(output_path: Path) -> Path:
+    """A hidden, clearly-temporary sibling of ``output_path`` to encode into."""
+    return output_path.with_name(f".{output_path.name}.part")
 
 
 def _job_container(job: VideoJob) -> Container:

@@ -29,6 +29,9 @@ docker compose run --rm videospec
   `concurrency` (default 1).
 - Writes outputs under `VIDEOSPEC_OUTPUT_ROOT` (default `/work/output`), mirroring the
   input tree for directory sources.
+- Encodes into a hidden `.<name>.part` file in the output directory and only renames it
+  to the final name once the whole pipeline succeeds — so an in-progress or crashed encode
+  never leaves a partial file under the real name (the rename is atomic, same filesystem).
 
 ## Spec
 
@@ -107,6 +110,13 @@ slower preset produces a smaller file for equal quality, it does **not** change 
 target, only how hard the encoder searches. `crf` barely affects runtime; `preset` is what
 drives it. `slower` is roughly 3× the time of `medium`; `veryslow` adds little over
 `slower`.
+
+While a `resize` encode runs, progress is logged at `INFO` so a long transcode is legible
+in `docker logs`:
+
+```
+INFO ... Yellowjackets - S04E01.mp4: 45% (00:13:20/00:29:40)
+```
 
 ## Local development
 

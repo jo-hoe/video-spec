@@ -132,3 +132,62 @@ def test_no_matches_returns_empty(
         _spec("empty", "out")
     )
     assert outcomes == []
+
+
+def test_handler_writes_to_staging_not_final_name(
+    resolver: PathResolver, roots: tuple[Path, Path], tools: ToolPaths, tmp_path: Path
+) -> None:
+    input_root, output_root = roots
+    src = input_root / "in"
+    src.mkdir()
+    (src / "a.mp4").write_bytes(b"x")
+    seen_outputs: list[Path] = []
+
+    registry = OperationRegistry()
+    from videospec.models.storyboard import StoryboardOperation
+
+    @registry.register(StoryboardOperation)
+    class _Handler:
+        def run(self, op: BaseModel, ctx: OperationContext) -> OperationResult:
+            seen_outputs.append(ctx.output_path)
+            ctx.output_path.write_bytes(b"out")
+            return OperationResult(output_path=ctx.output_path, artifacts=())
+
+    _orchestrator(resolver, tools, registry, tmp_path / "work").run(_spec("in", "out"))
+
+    # The op encodes into a hidden .part sibling that keeps the real extension (so ffmpeg
+    # can still pick the muxer); the final name appears only after rename.
+    assert len(seen_outputs) == 1
+    staged = seen_outputs[0]
+    assert staged.name == ".a.part.mkv"
+    assert staged.suffix == ".mkv"  # extension preserved for ffmpeg muxer inference
+    final = output_root / "out" / "a.mkv"
+    assert final.exists()
+    assert not staged.exists()
+
+
+def test_failed_item_leaves_no_partial_output(
+    resolver: PathResolver, roots: tuple[Path, Path], tools: ToolPaths, tmp_path: Path
+) -> None:
+    input_root, output_root = roots
+    src = input_root / "in"
+    src.mkdir()
+    (src / "bad.mp4").write_bytes(b"x")
+
+    registry = OperationRegistry()
+    from videospec.models.storyboard import StoryboardOperation
+
+    @registry.register(StoryboardOperation)
+    class _Handler:
+        def run(self, op: BaseModel, ctx: OperationContext) -> OperationResult:
+            # Write a partial staging file, then fail before completion.
+            ctx.output_path.write_bytes(b"partial")
+            raise RuntimeError("boom")
+
+    outcomes = _orchestrator(resolver, tools, registry, tmp_path / "work").run(_spec("in", "out"))
+
+    assert outcomes[0].ok is False
+    out_dir = output_root / "out"
+    # Neither the final name nor the staging file is left behind.
+    assert not (out_dir / "bad.mkv").exists()
+    assert list(out_dir.glob("*")) == []

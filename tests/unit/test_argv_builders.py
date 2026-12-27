@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from videospec.ffmpeg.tools import ToolPaths
+from videospec.models.resize import EncodePreset, ResizeOperation, Resolution
 from videospec.models.storyboard import StoryboardOperation
+from videospec.operations.resize.scale import build_scale_argv, scale_filter
 from videospec.operations.storyboard.embed.mkv import MkvEmbedder
 from videospec.operations.storyboard.embed.mp4 import Mp4Embedder
 from videospec.operations.storyboard.frames import (
@@ -83,3 +85,19 @@ def test_mp4_embed_argv_without_sprites(tools: ToolPaths) -> None:
     )
     assert "attached_pic" not in argv
     assert argv.count("-i") == 2  # input + vtt only
+
+
+def test_scale_filter_is_downscale_only_and_even_width() -> None:
+    assert scale_filter(720) == "scale=-2:'min(720,ih)'"
+
+
+def test_scale_argv_encodes_with_preset_and_crf(tools: ToolPaths) -> None:
+    op = ResizeOperation(quality=Resolution.P720, crf=20, preset=EncodePreset.FAST)
+    argv = build_scale_argv(tools, op, Path("/in/a.mp4"), Path("/out/a.mkv"))
+    assert argv[argv.index("-vf") + 1] == "scale=-2:'min(720,ih)'"
+    assert argv[argv.index("-c:v") + 1] == "libx264"
+    assert argv[argv.index("-crf") + 1] == "20"
+    assert argv[argv.index("-preset") + 1] == "fast"
+    assert argv[argv.index("-c:a") + 1] == "copy"
+    assert "-i" in argv and argv[argv.index("-i") + 1] == str(Path("/in/a.mp4"))
+    assert argv[-1] == str(Path("/out/a.mkv"))

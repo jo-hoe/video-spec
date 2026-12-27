@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from videospec.models.resize import EncodePreset, ResizeOperation, Resolution
 from videospec.models.spec import LogLevel, Spec
 from videospec.models.storyboard import Container, StoryboardOperation
 
@@ -108,3 +109,73 @@ def test_log_level_accepts_string_value() -> None:
 def test_log_level_rejects_unknown() -> None:
     with pytest.raises(ValidationError):
         Spec.model_validate(_spec_data(spec_over={"log_level": "TRACE"}))
+
+
+def _resize_spec_data(op_over: dict[str, Any] | None = None) -> dict[str, Any]:
+    operation: dict[str, Any] = {"type": "resize", **(op_over or {})}
+    job: dict[str, Any] = {"input": "a.mp4", "output": "out", "operations": [operation]}
+    return {"job": job}
+
+
+def test_minimal_resize_applies_all_defaults() -> None:
+    spec = Spec.model_validate(_resize_spec_data())
+    op = spec.job.operations[0]
+    assert isinstance(op, ResizeOperation)
+    assert op.quality is Resolution.P1080
+    assert op.crf == 23
+    assert op.preset is EncodePreset.MEDIUM
+    assert op.container is Container.MKV
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("144p", Resolution.P144), ("720p", Resolution.P720), ("4320p", Resolution.P4320)],
+)
+def test_resize_quality_accepts_string_value(value: str, expected: Resolution) -> None:
+    spec = Spec.model_validate(_resize_spec_data(op_over={"quality": value}))
+    op = spec.job.operations[0]
+    assert isinstance(op, ResizeOperation)
+    assert op.quality is expected
+
+
+def test_resize_quality_rejects_unknown() -> None:
+    with pytest.raises(ValidationError):
+        Spec.model_validate(_resize_spec_data(op_over={"quality": "999p"}))
+
+
+def test_resize_quality_rejects_int_in_strict_mode() -> None:
+    with pytest.raises(ValidationError):
+        Spec.model_validate(_resize_spec_data(op_over={"quality": 720}))
+
+
+@pytest.mark.parametrize("value", [-1, 52])
+def test_resize_crf_bounds(value: int) -> None:
+    with pytest.raises(ValidationError):
+        Spec.model_validate(_resize_spec_data(op_over={"crf": value}))
+
+
+@pytest.mark.parametrize("value", [0, 51])
+def test_resize_crf_bounds_accepts_edges(value: int) -> None:
+    spec = Spec.model_validate(_resize_spec_data(op_over={"crf": value}))
+    op = spec.job.operations[0]
+    assert isinstance(op, ResizeOperation)
+    assert op.crf == value
+
+
+def test_resize_rejects_unknown_key() -> None:
+    with pytest.raises(ValidationError):
+        Spec.model_validate(_resize_spec_data(op_over={"nope": 1}))
+
+
+@pytest.mark.parametrize(
+    ("resolution", "height"),
+    [
+        (Resolution.P144, 144),
+        (Resolution.P720, 720),
+        (Resolution.P1080, 1080),
+        (Resolution.P2160, 2160),
+        (Resolution.P4320, 4320),
+    ],
+)
+def test_resolution_height(resolution: Resolution, height: int) -> None:
+    assert resolution.height == height

@@ -96,6 +96,18 @@ smaller sources are never upscaled.
 (4K), `4320p` (8K). `preset` is one of libx264's presets: `ultrafast`, `superfast`,
 `veryfast`, `faster`, `fast`, `medium`, `slow`, `slower`, `veryslow`.
 
+**`crf` (quality)** targets a constant *perceived quality* and lets the bitrate float
+per scene. Lower = better quality + bigger file; higher = smaller + more loss. The scale
+is roughly logarithmic — **+6 ≈ half the file size**, −6 ≈ double. Rules of thumb: `17–18`
+visually lossless (large), `20–23` the sweet spot for most content (`23` is the default),
+`26–28` smaller/streaming-grade, `30+` visibly degraded.
+
+**`preset` (effort)** trades CPU time for compression efficiency *at the same `crf`* — a
+slower preset produces a smaller file for equal quality, it does **not** change the quality
+target, only how hard the encoder searches. `crf` barely affects runtime; `preset` is what
+drives it. `slower` is roughly 3× the time of `medium`; `veryslow` adds little over
+`slower`.
+
 ## Local development
 
 Requires ffmpeg on PATH for integration tests only.

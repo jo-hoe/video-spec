@@ -46,6 +46,24 @@ job:
     # Re-encode to a standard resolution (downscale-only; never upscales a smaller source).
     # - type: resize
     #   quality: 1080p             # 144p|240p|360p|480p|720p|1080p|1440p|2160p(4K)|4320p(8K)
-    #   crf: 23                    # libx264 quality, 0 (lossless) .. 51 (worst)
-    #   preset: medium             # ultrafast..veryslow (speed vs. compression)
+    #   crf: 23                    # see "crf" below
+    #   preset: medium             # see "preset" below
     #   container: mkv             # mkv or mp4
+    #
+    #   # crf (Constant Rate Factor): the quality knob, 0 (lossless) .. 51 (worst).
+    #   #   Targets a constant *perceived quality*, letting the bitrate float per scene.
+    #   #   LOWER = better quality + bigger file; HIGHER = smaller file + more loss.
+    #   #   Roughly logarithmic: +6 ~= half the file size, -6 ~= double it.
+    #   #     17-18  visually lossless (large files)
+    #   #     20-23  excellent; sweet spot for most content (23 is the default)
+    #   #     26-28  smaller, acceptable for streaming/mobile
+    #   #     30+    visibly degraded
+    #   #   crf barely affects encode time — `preset` is what drives runtime.
+    #   #
+    #   # preset: encoder effort, ultrafast..veryslow. Trades CPU time for compression
+    #   #   efficiency at the SAME crf (slower preset = smaller file for equal quality;
+    #   #   it does NOT change the quality target, only how hard the encoder searches):
+    #   #     ultrafast  fastest, largest files
+    #   #     medium     default, balanced
+    #   #     slower     ~3x slower than medium, noticeably better compression
+    #   #     veryslow   slowest, marginal gain over slower

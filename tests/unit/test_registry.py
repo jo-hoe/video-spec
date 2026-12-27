@@ -6,6 +6,7 @@ import pytest
 from pydantic import BaseModel
 
 from videospec.errors import OperationError
+from videospec.models.resize import ResizeOperation
 from videospec.models.storyboard import StoryboardOperation
 from videospec.operations.base import OperationContext, OperationResult
 from videospec.operations.registry import REGISTRY, OperationRegistry
@@ -58,3 +59,10 @@ def test_global_registry_has_storyboard() -> None:
 
     handler = REGISTRY.handler_for(StoryboardOperation())
     assert handler.__class__.__name__ == "StoryboardHandler"
+
+
+def test_global_registry_has_resize() -> None:
+    import videospec.operations  # noqa: F401 - trigger registration
+
+    handler = REGISTRY.handler_for(ResizeOperation())
+    assert handler.__class__.__name__ == "ResizeHandler"

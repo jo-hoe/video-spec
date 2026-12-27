@@ -10,11 +10,12 @@ from typing import Annotated
 
 from pydantic import Field
 
+from videospec.models.resize import ResizeOperation
 from videospec.models.storyboard import StoryboardOperation
 
-# When a second operation is added, extend this to
-# ``Union[StoryboardOperation, ReencodeOperation, ...]``.
+# Add further operations by extending this union; ``discriminator="type"`` selects the
+# correct model during validation.
 Operation = Annotated[
-    StoryboardOperation,
+    StoryboardOperation | ResizeOperation,
     Field(discriminator="type"),
 ]

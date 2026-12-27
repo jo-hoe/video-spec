@@ -42,3 +42,10 @@ job:
       # jpeg_quality: 4            # ffmpeg qscale, 2 (best) .. 31 (worst)
       # sprite_basename: storyboard
       # container: mkv             # mkv (reliably embeds sprite + VTT) or mp4 (best-effort)
+
+    # Re-encode to a standard resolution (downscale-only; never upscales a smaller source).
+    # - type: resize
+    #   quality: 1080p             # 144p|240p|360p|480p|720p|1080p|1440p|2160p(4K)|4320p(8K)
+    #   crf: 23                    # libx264 quality, 0 (lossless) .. 51 (worst)
+    #   preset: medium             # ultrafast..veryslow (speed vs. compression)
+    #   container: mkv             # mkv or mp4

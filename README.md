@@ -7,7 +7,7 @@
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
 A Dockerized, one-shot **ffmpeg-orchestration service** that edits one or many videos
-according to a strongly-typed YAML spec. The first operation generates **storyboard
+according to a YAML spec. The first operation generates **storyboard
 sprite sheets** (frames sampled at a fixed interval, tiled into a grid) plus a **WebVTT**
 storyboard track, and **embeds both into the output video container** for scrubber-preview
 support.
@@ -76,6 +76,25 @@ INFO ... [1/25] done clip-01.mp4 (12.4s)
 `webvtt` subtitle stream. MP4 is best-effort — the VTT becomes a `mov_text` track and the
 first sprite rides as cover art; most web players expect *sidecar* sprite+VTT files for
 MP4, so prefer MKV for embedded storyboards.
+
+### `resize` operation
+
+Re-encodes a video to a standard resolution preset, from **144p up to 8K**. Scaling is
+**downscale-only** — the aspect ratio is preserved (width is derived automatically and kept
+even for H.264) and a source already at or below the target height is left unchanged, so
+smaller sources are never upscaled.
+
+| field       | type               | default   | meaning                                      |
+| ----------- | ------------------ | --------- | -------------------------------------------- |
+| `type`      | `"resize"`         | —         | operation discriminator (required)           |
+| `quality`   | resolution preset  | `1080p`   | target height (see below)                    |
+| `crf`       | int 0..51          | `23`      | libx264 quality (lower = better, 0 lossless) |
+| `preset`    | libx264 preset     | `medium`  | encode speed vs. compression                 |
+| `container` | `mkv` \| `mp4`     | `mkv`     | output container                             |
+
+`quality` is one of: `144p`, `240p`, `360p`, `480p`, `720p`, `1080p`, `1440p`, `2160p`
+(4K), `4320p` (8K). `preset` is one of libx264's presets: `ultrafast`, `superfast`,
+`veryfast`, `faster`, `fast`, `medium`, `slow`, `slower`, `veryslow`.
 
 ## Local development
 

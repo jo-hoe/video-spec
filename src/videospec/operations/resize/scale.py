@@ -4,18 +4,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from videospec.ffmpeg.encoders import VideoEncoder, profile_for
 from videospec.ffmpeg.tools import ToolPaths
 from videospec.models.resize import ResizeOperation
 
 
 def scale_filter(height: int) -> str:
-    """Downscale-only scale filter targeting ``height`` with an even, aspect-kept width.
+    """Downscale-only CPU scale filter targeting ``height`` with an even, aspect-kept width.
 
-    ``-2`` lets ffmpeg derive the width from the aspect ratio while keeping it divisible by
-    two (required by H.264). ``min(height, ih)`` caps the target at the source height so a
-    smaller source is never upscaled.
+    Convenience wrapper over the libx264 profile's scale expression (see
+    :meth:`videospec.ffmpeg.encoders.EncoderProfile.scale_expr`).
     """
-    return f"scale=-2:'min({height},ih)'"
+    return profile_for(VideoEncoder.LIBX264).scale_expr(height)
 
 
 def build_scale_argv(
@@ -23,25 +23,28 @@ def build_scale_argv(
     op: ResizeOperation,
     input_path: Path,
     output_path: Path,
+    encoder: VideoEncoder = VideoEncoder.LIBX264,
 ) -> list[str]:
     """Build the ffmpeg argv that re-encodes ``input_path`` to ``op.quality`` resolution.
 
-    Video is re-encoded with libx264 (CRF + preset); audio is stream-copied unchanged.
+    Video is re-encoded with ``encoder`` (the autodetected hardware encoder, or libx264 as
+    the CPU fallback); the unified ``crf``/``preset`` quality intent is translated to that
+    encoder's native flags. Audio is stream-copied unchanged.
     """
+    profile = profile_for(encoder)
     return [
         tools.ffmpeg,
         "-hide_banner",
         "-y",
+        *profile.device_args(),
         "-i",
         str(input_path),
         "-vf",
-        scale_filter(op.quality.height),
+        profile.scale_expr(op.quality.height),
         "-c:v",
-        "libx264",
-        "-crf",
-        str(op.crf),
-        "-preset",
-        op.preset.value,
+        encoder.value,
+        *profile.quality_args(op.crf),
+        *profile.preset_args(op.preset),
         "-c:a",
         "copy",
         str(output_path),

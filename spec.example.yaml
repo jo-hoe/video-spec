@@ -44,6 +44,13 @@ job:
       # container: mkv             # mkv (reliably embeds sprite + VTT) or mp4 (best-effort)
 
     # Re-encode to a standard resolution (downscale-only; never upscales a smaller source).
+    # Encoding uses libx264 (CPU) by default. GPU is opt-in via the VIDEOSPEC_HWACCEL env var:
+    #   none (default, CPU/libx264) | auto (autodetect NVENC/QSV/VAAPI/VideoToolbox, else CPU)
+    #   | nvenc | qsv | vaapi | videotoolbox (force that encoder)
+    # crf/preset are a single quality intent translated per encoder, so the same spec works
+    # on any encoder — but results are SIMILAR, not identical: file size/quality differ
+    # between CPU and GPU (and across GPU generations). For reproducible output set
+    # VIDEOSPEC_HWACCEL=none. See README "GPU (hardware) encoding".
     # - type: resize
     #   quality: 1080p             # 144p|240p|360p|480p|720p|1080p|1440p|2160p(4K)|4320p(8K)
     #   crf: 23                    # see "crf" below

@@ -11,6 +11,9 @@ services:
       VIDEOSPEC_OUTPUT_ROOT: /work/output
       VIDEOSPEC_WORK_ROOT: /work/tmp
       VIDEOSPEC_LOG_LEVEL: INFO
+      # Encoder for the resize operation. Default is libx264 (CPU). GPU is opt-in:
+      # none (default) | auto (autodetect, else CPU) | nvenc | qsv | vaapi | videotoolbox.
+      # VIDEOSPEC_HWACCEL: none
     volumes:
       - ./spec:/work/spec:ro
       - ./input:/work/input:ro
@@ -22,3 +25,24 @@ services:
       # Writable scratch for intermediate artifacts; not persisted or host-mapped.
       # mode=1777 so the non-root user (uid 10001) can create per-item work dirs.
       - /work/tmp:mode=1777
+
+    # --- GPU encoding (optional) -------------------------------------------------------
+    # The resize operation encodes on the CPU (libx264) by default. To use a GPU, set
+    # VIDEOSPEC_HWACCEL above (auto, or a specific encoder) AND expose the device by
+    # uncommenting ONE block below. `read_only: true` above still holds — only the device
+    # nodes are added. Exposing a GPU without setting VIDEOSPEC_HWACCEL does nothing.
+    #
+    # NVIDIA (NVENC) — requires the NVIDIA Container Toolkit installed on the host:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    #
+    # Intel QuickSync / VAAPI (Intel or AMD on Linux) — passes through the render node:
+    # devices:
+    #   - /dev/dri:/dev/dri
+    # group_add:
+    #   - video      # or the host's `render` group id, if different

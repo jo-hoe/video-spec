@@ -7,10 +7,28 @@ spec itself, not here.
 
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class HwAccel(StrEnum):
+    """How to choose the video encoder for operations that re-encode (e.g. resize).
+
+    ``NONE`` (the default) encodes on the CPU with libx264 — portable and reproducible.
+    ``AUTO`` autodetects a usable hardware encoder and falls back to libx264. The remaining
+    values force a specific hardware encoder; it is still probed once at startup so a wrong
+    choice fails fast rather than mid-encode.
+    """
+
+    AUTO = "auto"
+    NONE = "none"
+    NVENC = "nvenc"
+    QSV = "qsv"
+    VAAPI = "vaapi"
+    VIDEOTOOLBOX = "videotoolbox"
 
 
 class Settings(BaseSettings):
@@ -27,3 +45,6 @@ class Settings(BaseSettings):
     ffmpeg: str = "ffmpeg"
     ffprobe: str = "ffprobe"
     log_level: str = "INFO"
+    # Hardware-acceleration selection for re-encoding operations. Defaults to libx264 (CPU)
+    # for portable, reproducible output; set VIDEOSPEC_HWACCEL=auto to opt into GPU.
+    hwaccel: HwAccel = HwAccel.NONE

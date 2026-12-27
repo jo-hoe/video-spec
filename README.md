@@ -91,8 +91,8 @@ smaller sources are never upscaled.
 | ----------- | ------------------ | --------- | -------------------------------------------- |
 | `type`      | `"resize"`         | —         | operation discriminator (required)           |
 | `quality`   | resolution preset  | `1080p`   | target height (see below)                    |
-| `crf`       | int 0..51          | `23`      | libx264 quality (lower = better, 0 lossless) |
-| `preset`    | libx264 preset     | `medium`  | encode speed vs. compression                 |
+| `crf`       | int 0..51          | `23`      | quality (lower = better, 0 lossless)         |
+| `preset`    | encode preset      | `medium`  | encode speed vs. compression                 |
 | `container` | `mkv` \| `mp4`     | `mkv`     | output container                             |
 
 `quality` is one of: `144p`, `240p`, `360p`, `480p`, `720p`, `1080p`, `1440p`, `2160p`
@@ -117,6 +117,46 @@ in `docker logs`:
 ```
 INFO ... Yellowjackets - S04E01.mp4: 45% (00:13:20/00:29:40)
 ```
+
+#### GPU (hardware) encoding
+
+By default `resize` encodes on the **CPU with `libx264`** — portable and byte-reproducible on
+any host. GPU acceleration is **opt-in**: set `VIDEOSPEC_HWACCEL=auto` and the service
+autodetects a hardware H.264 encoder — NVIDIA NVENC, Intel QuickSync, VAAPI (Intel/AMD on
+Linux), or Apple VideoToolbox (Apple silicon / macOS) — using it when one is both built into
+ffmpeg and able to initialise on the present hardware, and falling back to `libx264` when
+none is. The selected encoder is logged at `INFO`.
+
+`VIDEOSPEC_HWACCEL` accepts:
+
+| value               | effect                                                              |
+| ------------------- | ------------------------------------------------------------------- |
+| `none` *(default)*  | encode on the CPU with `libx264` (deterministic, reproducible)      |
+| `auto`              | autodetect a usable hardware encoder, else `libx264`                |
+| `nvenc`             | force NVIDIA NVENC                                                   |
+| `qsv`               | force Intel QuickSync                                                |
+| `vaapi`             | force VAAPI                                                          |
+| `videotoolbox`      | force Apple VideoToolbox                                             |
+
+A forced hardware encoder (`nvenc`/`qsv`/`vaapi`/`videotoolbox`) is still probed once at
+startup; if it is not built into ffmpeg or cannot initialise (no device/driver), the run
+exits with a clear config error rather than failing mid-encode.
+
+**On quality parity.** `crf` and `preset` are a single, encoder-agnostic quality *intent*,
+translated to each encoder's native control (libx264 `-crf`, NVENC `-cq`, QSV and VAAPI
+`-global_quality` with VAAPI on ICQ rate control, and `preset` mapping to NVENC's `p1–p7`).
+Apple VideoToolbox is the exception: its `-q:v` runs on an inverted `1..100` scale, so `crf`
+is remapped (lower `crf` → higher `q:v`). The same `crf` therefore produces **similar, not
+identical** results across encoders: exact file size and visual quality differ between CPU
+and GPU — and even between GPU generations and driver versions — because each encoder has its
+own internal quality model. Hardware encoders also trade some compression efficiency for
+speed, so at the same `crf` a GPU file is typically a little larger than libx264's for
+comparable quality. The CPU default keeps output reproducible regardless of the host.
+
+To let the container see the GPU, uncomment the matching block in
+[`docker-compose.yml`](docker-compose.yml) (NVIDIA needs the NVIDIA Container Toolkit on the
+host; Intel/AMD pass through `/dev/dri`) and set `VIDEOSPEC_HWACCEL=auto` (or a specific
+encoder). Exposing a GPU alone does nothing until hwaccel is enabled.
 
 ## Local development
 

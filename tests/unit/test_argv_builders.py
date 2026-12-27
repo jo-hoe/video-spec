@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from videospec.ffmpeg.encoders import VideoEncoder
 from videospec.ffmpeg.tools import ToolPaths
 from videospec.models.resize import EncodePreset, ResizeOperation, Resolution
 from videospec.models.storyboard import StoryboardOperation
@@ -101,3 +102,52 @@ def test_scale_argv_encodes_with_preset_and_crf(tools: ToolPaths) -> None:
     assert argv[argv.index("-c:a") + 1] == "copy"
     assert "-i" in argv and argv[argv.index("-i") + 1] == str(Path("/in/a.mp4"))
     assert argv[-1] == str(Path("/out/a.mkv"))
+
+
+def test_scale_argv_nvenc_uses_cq_and_mapped_preset(tools: ToolPaths) -> None:
+    op = ResizeOperation(quality=Resolution.P720, crf=20, preset=EncodePreset.MEDIUM)
+    argv = build_scale_argv(tools, op, Path("/in/a.mp4"), Path("/out/a.mkv"), VideoEncoder.NVENC)
+    assert argv[argv.index("-c:v") + 1] == "h264_nvenc"
+    assert argv[argv.index("-cq") + 1] == "20"  # unified crf -> native cq
+    assert argv[argv.index("-preset") + 1] == "p5"  # medium -> p5
+    assert "-crf" not in argv
+    assert argv[argv.index("-c:a") + 1] == "copy"
+    assert argv[argv.index("-vf") + 1] == "scale=-2:'min(720,ih)'"
+
+
+def test_scale_argv_qsv_uses_global_quality_and_no_preset(tools: ToolPaths) -> None:
+    op = ResizeOperation(quality=Resolution.P480, crf=24)
+    argv = build_scale_argv(tools, op, Path("/in/a.mp4"), Path("/out/a.mkv"), VideoEncoder.QSV)
+    assert argv[argv.index("-c:v") + 1] == "h264_qsv"
+    assert argv[argv.index("-global_quality") + 1] == "24"
+    assert "-preset" not in argv
+    assert "-crf" not in argv
+
+
+def test_scale_argv_vaapi_uploads_and_sets_device(tools: ToolPaths) -> None:
+    op = ResizeOperation(quality=Resolution.P1080, crf=22)
+    argv = build_scale_argv(tools, op, Path("/in/a.mp4"), Path("/out/a.mkv"), VideoEncoder.VAAPI)
+    assert argv[argv.index("-c:v") + 1] == "h264_vaapi"
+    # ICQ rate control + global_quality, not a bare -qp constant quantizer.
+    assert argv[argv.index("-rc_mode") + 1] == "ICQ"
+    assert argv[argv.index("-global_quality") + 1] == "22"
+    assert "-qp" not in argv
+    assert argv[argv.index("-vaapi_device") + 1] == "/dev/dri/renderD128"
+    # device flag precedes the input
+    assert argv.index("-vaapi_device") < argv.index("-i")
+    assert argv[argv.index("-vf") + 1] == "format=nv12,hwupload,scale_vaapi=-2:'min(1080,ih)'"
+    assert "-preset" not in argv
+
+
+def test_scale_argv_videotoolbox_uses_remapped_qv(tools: ToolPaths) -> None:
+    op = ResizeOperation(quality=Resolution.P720, crf=51)  # worst crf -> q:v 1
+    argv = build_scale_argv(
+        tools, op, Path("/in/a.mp4"), Path("/out/a.mp4"), VideoEncoder.VIDEOTOOLBOX
+    )
+    assert argv[argv.index("-c:v") + 1] == "h264_videotoolbox"
+    assert argv[argv.index("-q:v") + 1] == "1"  # crf 51 -> inverted scale bottom
+    assert "-crf" not in argv
+    assert "-preset" not in argv
+    assert "-vaapi_device" not in argv
+    assert argv[argv.index("-vf") + 1] == "scale=-2:'min(720,ih)'"
+    assert argv[argv.index("-c:a") + 1] == "copy"

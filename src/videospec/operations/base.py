@@ -8,6 +8,7 @@ from typing import Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
+from videospec.ffmpeg.encoders import VideoEncoder
 from videospec.ffmpeg.runner import CommandRunner
 from videospec.ffmpeg.tools import ToolPaths
 from videospec.security.paths import PathResolver
@@ -26,6 +27,9 @@ class OperationContext:
     runner: CommandRunner
     tools: ToolPaths
     resolver: PathResolver
+    # The autodetected video encoder (hardware if usable, else libx264). Operations that
+    # re-encode video honour it; frame-extracting ops ignore it.
+    encoder: VideoEncoder = VideoEncoder.LIBX264
 
 
 @dataclass(frozen=True)

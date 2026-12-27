@@ -22,7 +22,7 @@ class ResizeHandler:
     """Re-encodes the input video to the operation's resolution preset (downscale-only)."""
 
     def run(self, op: ResizeOperation, ctx: OperationContext) -> OperationResult:
-        argv = scale.build_scale_argv(ctx.tools, op, ctx.input_path, ctx.output_path)
+        argv = scale.build_scale_argv(ctx.tools, op, ctx.input_path, ctx.output_path, ctx.encoder)
         runner = ctx.runner
         if isinstance(runner, ProgressRunner):
             self._run_with_progress(ctx, runner, argv)

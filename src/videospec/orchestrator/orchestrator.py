@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from videospec.discovery.discovery import VideoDiscovery, WorkItem
+from videospec.ffmpeg.encoders import VideoEncoder
 from videospec.ffmpeg.ffprobe import FFprobe
 from videospec.ffmpeg.runner import CommandRunner
 from videospec.ffmpeg.tools import ToolPaths
@@ -70,12 +71,14 @@ class Orchestrator:
         tools: ToolPaths,
         registry: OperationRegistry,
         work_root: Path,
+        encoder: VideoEncoder = VideoEncoder.LIBX264,
     ) -> None:
         self._resolver = resolver
         self._runner = runner
         self._tools = tools
         self._registry = registry
         self._work_root = work_root
+        self._encoder = encoder
         self._discovery = VideoDiscovery(resolver, FFprobe(runner, tools))
 
     def run(self, spec: Spec) -> list[ItemOutcome]:
@@ -129,6 +132,7 @@ class Orchestrator:
                 runner=self._runner,
                 tools=self._tools,
                 resolver=self._resolver,
+                encoder=self._encoder,
             )
             handler.run(op, ctx)
         # Same-filesystem (output dir) rename: atomic, so the final file is all-or-nothing.

@@ -32,6 +32,10 @@ class OperationError(VideoSpecError):
     """An operation could not be dispatched or executed."""
 
 
+class ConfigError(VideoSpecError):
+    """A runtime setting is invalid or cannot be satisfied in this environment."""
+
+
 class FFmpegError(VideoSpecError):
     """An ffmpeg/ffprobe invocation exited with a non-zero status."""
 

@@ -2,7 +2,11 @@
 
 FROM python:3.15-slim AS base
 
-# ffmpeg (and ffprobe) provide the media tooling this service orchestrates.
+# ffmpeg (and ffprobe) provide the media tooling this service orchestrates. Debian's ffmpeg
+# is built with the hardware H.264 encoders (h264_nvenc / h264_qsv / h264_vaapi) already
+# compiled in; they only become usable when a GPU + driver are exposed to the container at
+# runtime (see docker-compose.yml). videospec autodetects a working one and otherwise falls
+# back to the CPU encoder (libx264), so no ffmpeg rebuild is needed.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*

@@ -7,6 +7,7 @@ import sys
 
 import videospec.operations  # noqa: F401 - populate the registry via import side effects
 from videospec.errors import VideoSpecError
+from videospec.ffmpeg.hwaccel import select_encoder
 from videospec.ffmpeg.runner import SubprocessRunner
 from videospec.ffmpeg.tools import ToolPaths
 from videospec.logging_config import configure_logging
@@ -41,12 +42,15 @@ def _run(settings: Settings) -> int:
         configure_logging(spec.log_level.value)
     resolver = PathResolver(settings.input_root, settings.output_root)
     settings.work_root.mkdir(parents=True, exist_ok=True)
+    runner = SubprocessRunner()
+    tools = ToolPaths.from_settings(settings)
     orchestrator = Orchestrator(
         resolver=resolver,
-        runner=SubprocessRunner(),
-        tools=ToolPaths.from_settings(settings),
+        runner=runner,
+        tools=tools,
         registry=REGISTRY,
         work_root=settings.work_root,
+        encoder=select_encoder(settings.hwaccel, runner, tools),
     )
     outcomes = orchestrator.run(spec)
     return _exit_code(outcomes)

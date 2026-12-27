@@ -136,8 +136,14 @@ class Orchestrator:
 
 
 def _staging_path(output_path: Path) -> Path:
-    """A hidden, clearly-temporary sibling of ``output_path`` to encode into."""
-    return output_path.with_name(f".{output_path.name}.part")
+    """A hidden, clearly-temporary sibling of ``output_path`` to encode into.
+
+    The real extension is preserved (``clip.mp4`` -> ``.clip.part.mp4``) because ffmpeg
+    chooses its output muxer from the filename extension; a ``.part`` *suffix* would leave
+    it unable to pick a format. The leading dot hides the file and the ``.part`` marker
+    keeps it obviously incomplete until the atomic rename to the final name.
+    """
+    return output_path.with_name(f".{output_path.stem}.part{output_path.suffix}")
 
 
 def _job_container(job: VideoJob) -> Container:

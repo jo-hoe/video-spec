@@ -155,10 +155,12 @@ def test_handler_writes_to_staging_not_final_name(
 
     _orchestrator(resolver, tools, registry, tmp_path / "work").run(_spec("in", "out"))
 
-    # The op encodes into a hidden .part sibling; the final name appears only after rename.
+    # The op encodes into a hidden .part sibling that keeps the real extension (so ffmpeg
+    # can still pick the muxer); the final name appears only after rename.
     assert len(seen_outputs) == 1
     staged = seen_outputs[0]
-    assert staged.name == ".a.mkv.part"
+    assert staged.name == ".a.part.mkv"
+    assert staged.suffix == ".mkv"  # extension preserved for ffmpeg muxer inference
     final = output_root / "out" / "a.mkv"
     assert final.exists()
     assert not staged.exists()

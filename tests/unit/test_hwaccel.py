@@ -119,14 +119,10 @@ def test_select_forced_encoder_probe_failure_raises_config_error(tools: ToolPath
 
 def test_autodetects_videotoolbox_on_apple(tools: ToolPaths) -> None:
     # An Apple-silicon host exposes only VideoToolbox among the hardware candidates.
-    runner = _runner(
-        _encoders_listing("h264_videotoolbox"), probe_ok={"h264_videotoolbox": True}
-    )
+    runner = _runner(_encoders_listing("h264_videotoolbox"), probe_ok={"h264_videotoolbox": True})
     assert detect_encoder(runner, tools) is VideoEncoder.VIDEOTOOLBOX
 
 
 def test_select_forced_videotoolbox(tools: ToolPaths) -> None:
-    runner = _runner(
-        _encoders_listing("h264_videotoolbox"), probe_ok={"h264_videotoolbox": True}
-    )
+    runner = _runner(_encoders_listing("h264_videotoolbox"), probe_ok={"h264_videotoolbox": True})
     assert select_encoder(HwAccel.VIDEOTOOLBOX, runner, tools) is VideoEncoder.VIDEOTOOLBOX

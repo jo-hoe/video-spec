@@ -58,9 +58,7 @@ def select_encoder(hwaccel: HwAccel, runner: CommandRunner, tools: ToolPaths) ->
     return _forced_encoder(_FORCED[hwaccel], runner, tools)
 
 
-def _forced_encoder(
-    encoder: VideoEncoder, runner: CommandRunner, tools: ToolPaths
-) -> VideoEncoder:
+def _forced_encoder(encoder: VideoEncoder, runner: CommandRunner, tools: ToolPaths) -> VideoEncoder:
     """Validate a user-forced hardware encoder, raising ``ConfigError`` if unusable."""
     if encoder.value not in _built_in_encoders(runner, tools):
         raise ConfigError(

@@ -1,0 +1,37 @@
+# Pre-commit gate mirroring CI (see .github/workflows/ci.yml). Install once with:
+#   pre-commit install
+# Then `git commit` runs: ruff lint + ruff format check, mypy --strict, and the unit
+# test suite. Integration tests (real ffmpeg) stay CI-only — they are excluded by the
+# default pytest addopts (`-m 'not integration'`).
+#
+# Run the full gate manually any time with:  pre-commit run --all-files
+repos:
+  # Ruff lint + format, pinned so local and CI agree on the exact version.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.3
+    hooks:
+      - id: ruff            # lint (ruff check); no --fix, matches CI's check-only
+      - id: ruff-format     # format check; fails if files would be reformatted
+        args: [--check]
+
+  # mypy and pytest run the whole project (types and tests aren't per-file), using the
+  # project's own config in pyproject.toml. `language: system` with `python -m` reuses the
+  # active virtualenv's interpreter, so versions match the project's install rather than a
+  # pre-commit-managed env. Run `git commit` (or `pre-commit run`) with your venv activated.
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (strict)
+        entry: python -m mypy src tests
+        language: system
+        types: [python]
+        pass_filenames: false
+        always_run: true
+
+      - id: pytest
+        name: pytest (unit)
+        entry: python -m pytest
+        language: system
+        types: [python]
+        pass_filenames: false
+        always_run: true
